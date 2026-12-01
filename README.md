@@ -28,7 +28,6 @@ To check your installed JDK version, run:
 - `CafeApp.java` — Java application
 - `cafe.sql` — Database schema, stored procedures, views, and sample records
 - `mysql-connector-j-26.10.0.jar` — MySQL JDBC driver
-- DB Application Proposal.pdf — Approved project proposal
 
 ## Setup
 
