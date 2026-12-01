@@ -1,109 +1,164 @@
-PC Gaming Cafe Management System
+# PC Gaming Cafe Management System
 
-This is a Java Swing desktop app that uses a MySQL database. It helps run a PC gaming cafe. It keeps track of customers, PC stations, gaming sessions, food and drink menu items, and item orders. It also makes two monthly reports: a Monthly Revenue Report and a PC Station Usage Report.
+A Java Swing desktop application that uses a MySQL database to manage a PC gaming cafe. It keeps track of customers, PC stations, gaming sessions, menu items, and item orders. It also generates two monthly reports: a Monthly Revenue Report and a PC Station Usage Report.
 
-This is a Database Application Project for De La Salle University Manila, Term 1, A.Y. 2026 to 2027.
+Database Application Project — CCINFOM, Term 1, A.Y. 2026–2027
 
-How the app is built
+## How the App Is Built
 
-The app has three tiers.
+The application follows a three-tier architecture.
 
-Presentation tier: CustomerPanel, StationPanel, SessionPanel, MenuItemPanel, OrderPanel and ReportPanel in CafeApp.java. These are the screens, forms, tables and date pickers.
-Logic tier: CafeLogic in CafeApp.java. It checks the input and applies the rules between the screens and the database.
-Data tier: The Database class in CafeApp.java, and the tables and stored procedures in cafe.sql. It handles the JDBC connection, the records, the transactions and the reports.
-What you need
-Operating system: The steps below are for Windows. Notes for macOS and Linux are in Step 5.
-MySQL Server 8.0 and MySQL Workbench. You also need the password of your MySQL root account.
-JDK version 11 or newer. A JRE is not enough because the project is compiled with javac. To check, run this in a terminal:
-javac -version
-MySQL Connector/J. This is the JDBC driver. You will download it in Step 3.
-Project files
-CafeApp.java
-cafe.sql
-mysql-connector-j-9.x.x.jar
+- **Presentation Tier:** CustomerPanel, StationPanel, SessionPanel, MenuItemPanel, and ReportPanel, along with OrderPanel in `CafeApp.java`. These handle the screens, forms, tables, and date pickers.
+- **Logic Tier:** CafeLogic in `CafeApp.java`. It validates inputs and applies the business rules between the interface and the database.
+- **Data Tier:** The Database class in `CafeApp.java` and the tables, views, and stored procedures in `cafe.sql`. These handle the JDBC connection, records, transactions, and reports.
 
-You add the jar file yourself in Step 3.
+## Requirements
 
-Setup
-Step 1: Make sure MySQL is running
-Press Win + R, type services.msc, and press Enter.
-Find the service named MySQL80.
-If its Status is not Running, right click it and choose Start.
-Step 2: Run the database script
-Open MySQL Workbench.
-On the Home tab, double click Local instance MySQL80 and type your root password.
-Go to File, then Open SQL Script, and choose cafe.sql.
-Click the lightning bolt icon to run the whole script.
-Look at the Output panel. You should see green checkmarks and no red errors.
-Open the Schemas tab and refresh it. You should see pc_gaming_cafe.
+- MySQL Server 8.0 and MySQL Workbench
+- Local MySQL account credentials
+- JDK 11 or newer
+- MySQL Connector/J
 
-The script makes five tables: customer, pc_station, gaming_session, menu_item and item_order. It also makes the stored procedures that the app calls. It adds sample data too: 12 customers, 12 PC stations, 16 gaming sessions, 12 menu items and 14 item orders.
+To check your installed JDK version, run:
 
-Step 3: Get the MySQL driver
-Go to https://dev.mysql.com/downloads/connector/j/
-Choose Platform Independent and download the ZIP Archive. Then click No thanks, just start my download.
-Unzip the file. Copy the jar file into your project folder, next to CafeApp.java. The jar file has a name like mysql-connector-j-9.x.x.jar.
-Step 4: Log in password
+`javac -version`
 
-Step 5: Compile and run
+## Project Files
 
-Open a Command Prompt in the project folder. In File Explorer, open the folder, click the address bar, type cmd, and press Enter.
+- `CafeApp.java` — Java application
+- `cafe.sql` — Database schema, stored procedures, views, and sample records
+- `mysql-connector-j-26.10.0.jar` — MySQL JDBC driver
+- Database Application Documentation
+- Approved Project Proposal
 
-Compile the code:
+## Setup
 
-javac CafeApp.java
+### Step 1: Start MySQL
 
-Run it on Windows. Use the exact name of your jar file:
+1. Press Win + R, type `services.msc`, and press Enter.
+2. Find the MySQL service (e.g., MySQL80).
+3. If its status is not Running, right-click it and choose Start.
 
-java -cp ".;mysql-connector-j-9.x.x.jar" CafeApp
+### Step 2: Set Up the Database
 
-Run it on macOS or Linux. Use a colon instead of a semicolon:
+1. Open MySQL Workbench.
+2. Connect to your local MySQL instance.
+3. Go to File > Open SQL Script and select `cafe.sql`.
+4. Click the lightning bolt icon to execute the entire script.
+5. Refresh the Schemas tab and verify that `pc_gaming_cafe` appears.
 
-java -cp ".:mysql-connector-j-9.x.x.jar" CafeApp
+**Note:** Running the entire SQL script resets the existing `pc_gaming_cafe` database. Back up any important records before running it again.
 
-The PC Gaming Cafe Management System window opens with six tabs.
+The script creates five tables with the following sample records:
 
-What each tab does
+| Table | Records |
+|---|---:|
+| customer | 12 |
+| pc_station | 12 |
+| gaming_session | 16 |
+| menu_item | 12 |
+| item_order | 14 |
 
-Customers, PC stations, gaming sessions, menu items and item orders can all be added, updated, deleted, viewed one by one, and listed with filters.
+### Step 3: Prepare the JDBC Driver
 
-Customers
-What you can do: Add, update, delete, and view a customer with their sessions and orders.
-Filters: Active or inactive, membership month and year, and sessions on a date.
-PC Stations
-What you can do: Add, update, delete, and view a station with its session history.
-Filters: PC tier and status.
-Gaming Sessions
-What you can do: Check in, check out, fix the payment status, delete an open session that was made by mistake, and view a session with its customer, station and orders.
-Filters: Session date, PC tier, payment status and customer.
-Menu Items
-What you can do: Add, update, delete, and view an item with the orders it appears in.
-Filters: Category, discontinued items, and stock below a number.
-Item Orders
-What you can do: Add an order, change the quantity, cancel an order, and view an order with its session, customer, station and menu item.
-Filters: Session, menu item and order date.
-Reports
-What you can do: Make the Monthly Revenue Report and the PC Station Usage Report.
-Filters: Month and year dropdown lists.
-Rules the app follows
-A PC station is locked during check in. This means two check ins cannot give the same station to two active sessions, even if they happen at the same moment.
-A customer must be active to check in. The customer must also not have an open session already.
-A record that is already in use is not removed when you delete it. The customer becomes inactive, the station becomes Retired, and the menu item becomes discontinued.
-An order lowers the stock right away. The app rejects an order if the item is discontinued or if there is not enough stock. When you cancel an order, the quantity goes back to stock.
-Authors
-Basas, Jeremy S.
-Bobadilla, James Ron G.
-Letran, Jessica C.
-Villanueva, Zak N.
+Make sure `mysql-connector-j-26.10.0.jar` is in the same folder as `CafeApp.java`.
 
-Submitted to Dr. Michelle Renee Ching, De La Salle University Manila, on December 1, 2026.
+If the driver is missing, download MySQL Connector/J from https://dev.mysql.com/downloads/connector/j/ and extract the JAR file into the project folder.
 
-References
-Oracle. Creating a GUI with Swing. The Java tutorials. https://docs.oracle.com/javase/tutorial/uiswing/index.html
-Oracle. How to use spinners. The Java tutorials. https://docs.oracle.com/javase/tutorial/uiswing/components/spinner.html
-Oracle. JDBC basics. The Java tutorials. https://docs.oracle.com/javase/tutorial/jdbc/basics
-Oracle Corporation. MySQL 8.4 reference manual: CREATE PROCEDURE and CREATE FUNCTION statements. https://docs.oracle.com/cd/E17952_01/mysql-8.4-en/create-procedure.html
-Oracle Corporation. MySQL 8.4 reference manual: InnoDB locking. https://docs.oracle.com/cd/E17952_01/mysql-8.4-en/innodb-locking.html
-Oracle Corporation. MySQL 8.4 reference manual: Locking reads. https://dev.mysql.com/doc/refman/8.4/en/innodb-locking-reads.html
-Oracle Corporation. MySQL 8.4 reference manual: START TRANSACTION, COMMIT, and ROLLBACK statements. https://docs.oracle.com/cd/E17952_01/mysql-8.4-en/commit.html
-Oracle Corporation. MySQL Connector/J developer guide: Connecting to MySQL using the JDBC DriverManager interface. https://dev.mysql.com/doc/connector-j/en/connector-j-usagenotes-connect-drivermanager.html
+### Step 4: Compile and Run
+
+Open a terminal in the project folder.
+
+Compile the application:
+
+`javac CafeApp.java`
+
+For Windows:
+
+`java -cp ".;mysql-connector-j-26.10.0.jar" CafeApp`
+
+For macOS or Linux:
+
+`java -cp ".:mysql-connector-j-26.10.0.jar" CafeApp`
+
+If you are using a different compatible Connector/J version, replace the JAR filename accordingly.
+
+### Step 5: Connect to the Database
+
+1. Enter your MySQL username (root by default).
+2. Enter your local MySQL password.
+3. Click Connect.
+
+The application connects to the `pc_gaming_cafe` database on `localhost:3306`.
+
+If the connection fails, check your credentials, JDBC driver, and MySQL server status.
+
+Once connected, the application opens with six navigation tabs. No changes to the Java source code are needed to enter your database credentials.
+
+## Application Features
+
+### Customers
+
+- Add, update, delete, and view customer records, including their gaming sessions and orders.
+- Filter by active or inactive status, membership month and year, or session date.
+
+### PC Stations
+
+- Add, update, delete, and view PC stations and their session history.
+- Filter by PC tier and status.
+
+### Gaming Sessions
+
+- Check in customers, check out customers, update payment status, delete eligible sessions, and view session details.
+- Filter by session date, PC tier, payment status, or customer.
+
+### Menu Items
+
+- Add, update, delete, and view menu items and their associated orders.
+- Filter by category, discontinued status, or stock quantity.
+
+### Item Orders
+
+- Add orders, update quantities, cancel orders, and view order details.
+- Filter by gaming session, menu item, or order date.
+
+### Reports
+
+- Monthly Revenue Report
+- PC Station Usage Report
+
+Both reports can be generated using the month and year dropdown menus.
+
+## Business Rules
+
+- PC station and customer records are locked during check-in to prevent conflicting transactions.
+- Only active customers without an existing open session can check in.
+- Check-in uses database transactions with rollback and exception handling.
+- Customers, stations, and menu items with existing dependencies are marked as inactive, retired, or discontinued instead of being permanently deleted.
+- Adding an order decreases the available stock.
+- Orders are rejected if the item is discontinued or has insufficient stock.
+- Updating an order quantity adjusts the available stock.
+- Canceling an order restores the corresponding quantity to stock.
+- Database credentials are entered through the connection dialog rather than being hardcoded in the source code.
+
+## Authors
+
+- Basas, Jeremy S.
+- Bobadilla, James Ron G.
+- Letran, Jessica C.
+- Villanueva, Zak N.
+
+Submitted to Dr. Michelle Renee Ching
+
+December 1, 2026
+
+## References
+
+- Oracle. [Creating a GUI with Swing](https://docs.oracle.com/javase/tutorial/uiswing/index.html).
+- Oracle. [How to Use Spinners](https://docs.oracle.com/javase/tutorial/uiswing/components/spinner.html).
+- Oracle. [JDBC Basics](https://docs.oracle.com/javase/tutorial/jdbc/basics).
+- Oracle Corporation. [CREATE PROCEDURE and CREATE FUNCTION Statements](https://docs.oracle.com/cd/E17952_01/mysql-8.4-en/create-procedure.html).
+- Oracle Corporation. [InnoDB Locking](https://docs.oracle.com/cd/E17952_01/mysql-8.4-en/innodb-locking.html).
+- Oracle Corporation. [Locking Reads](https://dev.mysql.com/doc/refman/8.4/en/innodb-locking-reads.html).
+- Oracle Corporation. [START TRANSACTION, COMMIT, and ROLLBACK Statements](https://docs.oracle.com/cd/E17952_01/mysql-8.4-en/commit.html).
+- Oracle Corporation. [Connecting to MySQL Using the JDBC DriverManager Interface](https://dev.mysql.com/doc/connector-j/en/connector-j-usagenotes-connect-drivermanager.html).
