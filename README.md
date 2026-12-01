@@ -28,8 +28,7 @@ To check your installed JDK version, run:
 - `CafeApp.java` — Java application
 - `cafe.sql` — Database schema, stored procedures, views, and sample records
 - `mysql-connector-j-26.10.0.jar` — MySQL JDBC driver
-- Database Application Documentation
-- Approved Project Proposal
+- DB Application Proposal.pdf — Approved project proposal
 
 ## Setup
 
@@ -151,6 +150,10 @@ Both reports can be generated using the month and year dropdown menus.
 Submitted to Dr. Michelle Renee Ching
 
 December 1, 2026
+
+## Declaration of Generative AI Use
+
+Generative AI was used to suggest and implement improvements to the graphical user interface, assist in identifying and resolving bugs, and refine the project documentation. The resulting changes were reviewed and tested to ensure that the application functions as intended.
 
 ## References
 
