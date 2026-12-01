@@ -280,17 +280,28 @@ BEGIN
 END //
 
 
-CREATE PROCEDURE sp_check_in (IN p_customer_id INT, IN p_station_id INT)
+CREATE PROCEDURE sp_check_in (
+    IN p_customer_id INT,
+    IN p_station_id INT
+)
 BEGIN
     DECLARE v_status VARCHAR(20) DEFAULT NULL;
     DECLARE v_tier VARCHAR(10) DEFAULT NULL;
     DECLARE v_active TINYINT DEFAULT NULL;
     DECLARE v_rate DECIMAL(8,2) DEFAULT 0;
     DECLARE v_session_id INT DEFAULT NULL;
+    DECLARE v_open_sessions INT DEFAULT 0;
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
     START TRANSACTION;
 
-    SELECT status, pc_tier INTO v_status, v_tier
+    SELECT status, pc_tier
+    INTO v_status, v_tier
     FROM pc_station
     WHERE station_id = p_station_id
     FOR UPDATE;
@@ -298,20 +309,35 @@ BEGIN
     IF v_status IS NULL THEN
         ROLLBACK;
         SELECT 'Station not found.' AS result;
+
     ELSEIF v_status <> 'Available' THEN
         ROLLBACK;
         SELECT 'Station not available.' AS result;
+
     ELSE
         SELECT active INTO v_active
         FROM customer
-        WHERE customer_id = p_customer_id;
+        WHERE customer_id = p_customer_id
+        FOR UPDATE;
+
+        SELECT COUNT(*) INTO v_open_sessions
+        FROM gaming_session
+        WHERE customer_id = p_customer_id
+          AND end_time IS NULL;
 
         IF v_active IS NULL THEN
             ROLLBACK;
             SELECT 'Customer not found.' AS result;
+
         ELSEIF v_active = 0 THEN
             ROLLBACK;
             SELECT 'Customer is inactive.' AS result;
+
+        ELSEIF v_open_sessions > 0 THEN
+            ROLLBACK;
+            SELECT 'Customer already has an open session.'
+                AS result;
+
         ELSE
             IF v_tier = 'Entry' THEN
                 SET v_rate = 40;
@@ -321,20 +347,35 @@ BEGIN
                 SET v_rate = 80;
             END IF;
 
-            INSERT INTO gaming_session (customer_id, station_id, start_time, hourly_rate, payment_status)
-            VALUES (p_customer_id, p_station_id, NOW(), v_rate, 'Unpaid');
+            INSERT INTO gaming_session (
+                customer_id,
+                station_id,
+                start_time,
+                hourly_rate,
+                payment_status
+            )
+            VALUES (
+                p_customer_id,
+                p_station_id,
+                NOW(),
+                v_rate,
+                'Unpaid'
+            );
+
             SET v_session_id = LAST_INSERT_ID();
 
             UPDATE pc_station
             SET status = 'In Use'
-            WHERE station_id = p_station_id AND status = 'Available';
+            WHERE station_id = p_station_id
+              AND status = 'Available';
 
             IF ROW_COUNT() = 0 THEN
                 ROLLBACK;
                 SELECT 'Station not available.' AS result;
             ELSE
                 COMMIT;
-                SELECT 'Check-in successful.' AS result, v_session_id AS session_id;
+                SELECT 'Check-in successful.' AS result,
+                       v_session_id AS session_id;
             END IF;
         END IF;
     END IF;
