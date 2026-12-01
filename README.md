@@ -43,20 +43,7 @@ Step 3: Get the MySQL driver
 Go to https://dev.mysql.com/downloads/connector/j/
 Choose Platform Independent and download the ZIP Archive. Then click No thanks, just start my download.
 Unzip the file. Copy the jar file into your project folder, next to CafeApp.java. The jar file has a name like mysql-connector-j-9.x.x.jar.
-Step 4: Put your password in the code
-
-Open CafeApp.java in any text editor. Find the Database class near the top:
-
-java
-private String user = "root";
-private String password = "";
-
-Change the password to your MySQL root password and save the file:
-
-java
-private String password = "yourpassword";
-
-The app expects MySQL at localhost on port 3306, with the database pc_gaming_cafe. If your setup is different, change the url line in the same class.
+Step 4: Log in password
 
 Step 5: Compile and run
 
