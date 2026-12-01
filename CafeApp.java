@@ -1,3 +1,8 @@
+import java.awt.*;
+import java.util.Arrays;
+import javax.swing.*;
+import javax.swing.table.*;
+import javax.swing.border.*;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -51,13 +56,11 @@ class TableData {
 
 class Database {
     private String url = "jdbc:mysql://localhost:3306/pc_gaming_cafe?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&tinyInt1isBit=false";
-    private String user = "root";
-    private String password = "Remind30!@Momer1";
     private Connection connection = null;
 
-    public String connect() {
+    public String connect(String user, char[] password) {
         try {
-            connection = DriverManager.getConnection(url, user, password);
+            connection = DriverManager.getConnection(url, user, new String(password));
             return "";
         } catch (SQLException e) {
             return e.getMessage();
@@ -866,7 +869,8 @@ class CalendarDialog extends JDialog implements ActionListener {
             button.addActionListener(this);
             if (date.equals(selected)) {
                 button.setOpaque(true);
-                button.setBackground(new Color(120, 170, 230));
+                button.setBackground(CafeTheme.GREEN);
+                button.setForeground(CafeTheme.BG);
                 button.setFont(button.getFont().deriveFont(Font.BOLD));
             } else if (date.equals(today)) {
                 button.setFont(button.getFont().deriveFont(Font.BOLD));
@@ -1065,7 +1069,7 @@ class ResultView extends JPanel {
     private TableData firstData = null;
 
     public ResultView() {
-        setLayout(new GridLayout(0, 1));
+        setLayout(new GridLayout(0, 1, 0, 12));
     }
 
     private boolean isWholeNumber(String text) {
@@ -1086,13 +1090,14 @@ class ResultView extends JPanel {
         firstData = null;
         for (int i = 0; i < results.size(); i++) {
             TableData data = results.get(i);
-            DefaultTableModel model = new DefaultTableModel(data.columns, 0);
+            DefaultTableModel model = new DefaultTableModel(CafeTheme.headers(data.columns), 0);
             for (int r = 0; r < data.rows.size(); r++) {
                 model.addRow(data.rows.get(r));
             }
             JTable table = new JTable(model);
             table.setDefaultEditor(Object.class, null);
             table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+            CafeTheme.styleTable(table, data);
 
             if (i == 0) {
                 firstTable = table;
@@ -1101,9 +1106,18 @@ class ResultView extends JPanel {
 
             JPanel box = new JPanel(new BorderLayout());
             if (i < titles.length) {
-                box.add(new JLabel(titles[i]), BorderLayout.NORTH);
+                JLabel heading = new JLabel(titles[i]);
+                heading.setFont(CafeTheme.FONT.deriveFont(Font.BOLD, 15f));
+                heading.setBorder(new EmptyBorder(10, 0, 8, 0));
+                box.add(heading, BorderLayout.NORTH);
             }
-            box.add(new JScrollPane(table), BorderLayout.CENTER);
+            JScrollPane scroll = new JScrollPane(table);
+            scroll.setBorder(BorderFactory.createLineBorder(CafeTheme.BORDER));
+            scroll.getVerticalScrollBar().setUI(new CafeScroll());
+            scroll.getHorizontalScrollBar().setUI(new CafeScroll());
+            scroll.getVerticalScrollBar().setPreferredSize(new Dimension(12,12));
+            scroll.getHorizontalScrollBar().setPreferredSize(new Dimension(12,12));
+            box.add(scroll, BorderLayout.CENTER);
             add(box);
         }
         revalidate();
@@ -1301,6 +1315,8 @@ class BasePanel extends JPanel implements ActionListener {
     }
 
     String askForId(String what) {
+        String selected = resultView.getSelectedId();
+        if (!selected.isEmpty()) return selected;
         String message = "Enter the " + what + " ID:";
         while (true) {
             String text = JOptionPane.showInputDialog(this, message, "View " + what, JOptionPane.QUESTION_MESSAGE);
@@ -1359,9 +1375,99 @@ class BasePanel extends JPanel implements ActionListener {
     }
 
     void finishLayout() {
-        add(actions, BorderLayout.NORTH);
+        setBorder(new EmptyBorder(16, 20, 16, 20));
+        JPanel top = new JPanel(new BorderLayout(0, 10));
+        JLabel title = new JLabel(this instanceof ReportPanel ? "Reports" :
+            this instanceof CustomerPanel ? "Customers" :
+            this instanceof StationPanel ? "PC Stations" :
+            this instanceof SessionPanel ? "Gaming Sessions" :
+            this instanceof MenuItemPanel ? "Menu Items" : "Item Orders");
+        title.setFont(CafeTheme.FONT.deriveFont(Font.BOLD, 24f));
+        title.setForeground(CafeTheme.GREEN);
+        top.add(title, BorderLayout.NORTH);
+        Component[] rows = actions.getComponents();
+        JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
+        toolbar.setBackground(CafeTheme.PANEL);
+        toolbar.setBorder(new CompoundBorder(new LineBorder(CafeTheme.BORDER), new EmptyBorder(3, 5, 3, 5)));
+        if (this instanceof ReportPanel) {
+            for (Component row : rows) {
+                for (Component item : ((JPanel)row).getComponents()) toolbar.add(item);
+            }
+            top.add(toolbar, BorderLayout.CENTER);
+        } else {
+            JPanel footer = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
+            Component[] buttons = ((JPanel) rows[0]).getComponents();
+            for (Component item : ((JPanel) rows[1]).getComponents()) toolbar.add(item);
+            JButton filter = new JButton("Filters...");
+            JPanel filterRows = new JPanel(new GridLayout(0, 1, 0, 5));
+            for (int i = 2; i < rows.length; i++) {
+                JPanel row = (JPanel) rows[i];
+                for (Component item : row.getComponents()) {
+                    if (item instanceof JButton && ((JButton)item).getText().equals("Update Payment Status")) {
+                        JButton b = (JButton)item;
+                        b.setText("Update Payment");
+                        footer.add(b);
+                    }
+                }
+                filterRows.add(row);
+            }
+            filter.addActionListener(e -> {
+                JDialog dialog = new JDialog(getWindow(), "Filter records", java.awt.Dialog.ModalityType.APPLICATION_MODAL);
+                JPanel content = new JPanel(new BorderLayout(0, 12));
+                content.setBorder(new EmptyBorder(16, 16, 16, 16));
+                content.add(filterRows, BorderLayout.CENTER);
+                JButton close = new JButton("Close");
+                close.addActionListener(event -> dialog.dispose());
+                JPanel bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+                bottom.add(close);
+                content.add(bottom, BorderLayout.SOUTH);
+                java.util.ArrayList<JButton> applied = new java.util.ArrayList<>();
+                ActionListener dismiss = event -> dialog.dispose();
+                for (Component row : filterRows.getComponents()) {
+                    for (Component item : ((JPanel)row).getComponents()) {
+                        if (item instanceof JButton) {
+                            JButton b = (JButton)item;
+                            applied.add(b);
+                            b.addActionListener(dismiss);
+                        }
+                    }
+                }
+                dialog.setContentPane(content);
+                dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+                dialog.pack();
+                dialog.setLocationRelativeTo(this);
+                dialog.setVisible(true);
+                for (JButton b : applied) b.removeActionListener(dismiss);
+            });
+            filter.setForeground(new Color(125,211,252));
+            toolbar.add(filter);
+            for (int i = 0; i < buttons.length; i++) {
+                JButton b = (JButton)buttons[i];
+                if (i == 0) {
+                    CafeTheme.primary(b);
+                    toolbar.add(b);
+                } else if (b.getText().equals("List All")) {
+                    b.setText("Clear Filters");
+                    toolbar.add(b);
+                } else {
+                    String label = b.getText();
+                    if (label.equals("Update Selected")) b.setText("Edit");
+                    if (label.equals("View by ID")) b.setText("View Details");
+                    if (label.equals("Delete Selected")) b.setText("Delete");
+                    if (label.equals("Check-out Selected")) b.setText("Check-out");
+                    if (label.equals("Cancel Selected Order")) b.setText("Cancel Order");
+                    if (b.getText().equals("Delete") || b.getText().equals("Cancel Order")) b.setForeground(CafeTheme.RED);
+                    footer.add(b);
+                }
+            }
+            footer.add(new JLabel("Select a row to manage its record."));
+            top.add(toolbar, BorderLayout.CENTER);
+            add(footer, BorderLayout.SOUTH);
+        }
+        add(top, BorderLayout.NORTH);
         add(resultView, BorderLayout.CENTER);
     }
+
 
     void showMessage(String text) {
         JOptionPane.showMessageDialog(this, text);
@@ -1792,8 +1898,11 @@ class SessionPanel extends BasePanel {
         } else if (source == paymentUpdateButton) {
             String id = requireSelection("session");
             if (id.length() > 0) {
-                showMessage(logic.updatePaymentStatus(id, paymentBox.getSelectedItem().toString()));
-                refreshList();
+                String status = (String) JOptionPane.showInputDialog(this, "Select payment status", "Update payment", JOptionPane.PLAIN_MESSAGE, null, new String[] {"Unpaid", "Paid"}, paymentBox.getSelectedItem());
+                if (status != null) {
+                    showMessage(logic.updatePaymentStatus(id, status));
+                    refreshList();
+                }
             }
         } else if (source == paymentFilterButton) {
             resultView.showResults(logic.listSessionsByPayment(paymentBox.getSelectedItem().toString()), listTitles);
@@ -2178,8 +2287,31 @@ public class CafeApp extends JFrame implements ChangeListener {
         }
         tabs.addChangeListener(this);
 
-        add(tabs);
-        setSize(1150, 780);
+        JPanel header = new CafeBanner();
+        header.setLayout(new BorderLayout());
+        header.setBorder(new EmptyBorder(19, 24, 19, 24));
+        JPanel identity = new JPanel(new GridLayout(0,1,0,4));
+        identity.setOpaque(false);
+        JLabel brand = new JLabel("PC GAMING CAFE");
+        brand.setFont(CafeTheme.FONT.deriveFont(Font.BOLD, 27f));
+        brand.setForeground(new Color(221,255,242));
+        JLabel subtitle = new JLabel("MANAGEMENT SYSTEM  /  SESSIONS  /  INVENTORY  /  REPORTS");
+        subtitle.setFont(CafeTheme.FONT.deriveFont(Font.PLAIN, 11f));
+        subtitle.setForeground(new Color(160,221,211));
+        identity.add(brand); identity.add(subtitle);
+        JLabel connected = new JLabel("Database connected");
+        connected.setForeground(new Color(167,243,208));
+        connected.setFont(CafeTheme.FONT.deriveFont(Font.BOLD, 13f));
+        header.add(identity, BorderLayout.WEST);
+        header.add(connected, BorderLayout.EAST);
+
+        add(header, BorderLayout.NORTH);
+        tabs.setUI(new CafeTabs());
+        tabs.setBorder(new EmptyBorder(0, 12, 0, 12));
+        add(tabs, BorderLayout.CENTER);
+        setSize(1220, 780);
+        setMinimumSize(new Dimension(850, 560));
+
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
     }
@@ -2192,16 +2324,221 @@ public class CafeApp extends JFrame implements ChangeListener {
     }
 
     public static void main(String[] args) {
-        Database db = new Database();
-        String error = db.connect();
-
-        if (error.length() > 0) {
-            JOptionPane.showMessageDialog(null, "Cannot connect to the database: " + error);
-            return;
-        }
-
-        CafeLogic logic = new CafeLogic(db);
-        CafeApp app = new CafeApp(logic);
-        app.setVisible(true);
+        SwingUtilities.invokeLater(() -> {
+            CafeTheme.install();
+            Database db = new Database();
+            if (!CafeTheme.login(db)) return;
+            CafeLogic logic = new CafeLogic(db);
+            CafeApp app = new CafeApp(logic);
+            app.setVisible(true);
+        });
     }
+
+}
+class CafeTheme {
+    static final Color BG = new Color(12,20,22), PANEL = new Color(19,32,35),
+        ALT = new Color(24,39,42), BORDER = new Color(42,63,65),
+        TEXT = new Color(245,245,245), MUTED = new Color(161,161,170),
+        GREEN = new Color(52,211,153), RED = new Color(248,113,113),
+        AMBER = new Color(251,191,36), SELECT = new Color(23,82,73);
+    static final Font FONT = new Font("Segoe UI", Font.PLAIN, 14);
+
+    static void install() {
+        try { UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName()); }
+        catch (Exception ignored) { }
+        String[] types = {"Panel", "Label", "Button", "ToggleButton", "TextField", "PasswordField", "FormattedTextField", "ComboBox", "Spinner", "TabbedPane", "Table", "TableHeader", "OptionPane", "ScrollPane", "Viewport", "ScrollBar", "List", "Menu", "MenuItem", "PopupMenu", "ToolTip"};
+        for (String type : types) {
+            UIManager.put(type + ".font", FONT);
+            UIManager.put(type + ".background", PANEL);
+            UIManager.put(type + ".foreground", TEXT);
+        }
+        UIManager.put("Panel.background", BG);
+        UIManager.put("control", PANEL);
+        UIManager.put("text", TEXT);
+        UIManager.put("textText", TEXT);
+        UIManager.put("controlText", TEXT);
+        UIManager.put("info", PANEL);
+        UIManager.put("infoText", TEXT);
+        UIManager.put("Button.gradient", null);
+        UIManager.put("ToggleButton.gradient", null);
+        UIManager.put("CheckBox.gradient", null);
+        UIManager.put("Button.select", SELECT);
+        UIManager.put("Button.focus", GREEN);
+        UIManager.put("Button.border", new CompoundBorder(new LineBorder(BORDER), new EmptyBorder(7, 12, 7, 12)));
+        UIManager.put("Button.margin", new Insets(7,12,7,12));
+        UIManager.put("TextField.border", new CompoundBorder(new LineBorder(BORDER), new EmptyBorder(7,8,7,8)));
+        UIManager.put("PasswordField.border", UIManager.get("TextField.border"));
+        for (String type : new String[]{"TextField", "PasswordField", "FormattedTextField"}) {
+            UIManager.put(type + ".caretForeground", TEXT);
+            UIManager.put(type + ".selectionBackground", SELECT);
+            UIManager.put(type + ".selectionForeground", TEXT);
+            UIManager.put(type + ".inactiveForeground", MUTED);
+        }
+        UIManager.put("ComboBox.selectionBackground", SELECT);
+        UIManager.put("ComboBox.selectionForeground", TEXT);
+        UIManager.put("List.selectionBackground", SELECT);
+        UIManager.put("List.selectionForeground", TEXT);
+        UIManager.put("TabbedPane.selected", SELECT);
+        UIManager.put("TabbedPane.contentAreaColor", BG);
+        UIManager.put("TabbedPane.focus", GREEN);
+        UIManager.put("TabbedPane.tabInsets", new Insets(10,15,10,15));
+        UIManager.put("TabbedPane.selectedTabPadInsets", new Insets(0,0,0,0));
+        UIManager.put("Table.selectionBackground", SELECT);
+        UIManager.put("Table.selectionForeground", TEXT);
+        UIManager.put("Table.gridColor", BORDER);
+        UIManager.put("TableHeader.cellBorder", new EmptyBorder(6,8,6,8));
+        UIManager.put("OptionPane.messageForeground", TEXT);
+        UIManager.put("OptionPane.background", BG);
+        UIManager.put("ScrollBar.thumb", BORDER);
+        UIManager.put("ScrollBar.track", BG);
+        UIManager.put("ComboBox.buttonBackground", ALT);
+        UIManager.put("ComboBox.buttonDarkShadow", BORDER);
+        UIManager.put("ComboBox.buttonHighlight", BORDER);
+        UIManager.put("ComboBox.buttonShadow", BORDER);
+        UIManager.put("ComboBox.disabledForeground", MUTED);
+        UIManager.put("Button.focus", new Color(125,211,252));
+    }
+
+    static void primary(JButton button) {
+        button.setBackground(GREEN);
+        button.setForeground(BG);
+        button.setFont(FONT.deriveFont(Font.BOLD));
+        button.setOpaque(true);
+    }
+
+    static boolean login(Database db) {
+        JPanel panel = new JPanel(new BorderLayout(0, 16));
+        panel.setBorder(new EmptyBorder(16, 22, 16, 22));
+        JPanel heading = new JPanel(new GridLayout(0, 1, 0, 6));
+        JLabel brand = new JLabel("PC Gaming Cafe");
+        brand.setFont(FONT.deriveFont(Font.BOLD, 27f));
+        brand.setForeground(GREEN);
+        heading.add(brand);
+        heading.add(new JLabel("Connect to your local MySQL database"));
+        panel.add(heading, BorderLayout.NORTH);
+        JTextField user = new JTextField("root", 22);
+        JPasswordField password = new JPasswordField(22);
+        JPanel fields = new JPanel(new GridLayout(0, 1, 0, 7));
+        fields.add(new JLabel("MySQL username")); fields.add(user);
+        fields.add(new JLabel("MySQL password")); fields.add(password);
+        JLabel server = new JLabel("localhost:3306 / pc_gaming_cafe");
+        server.setForeground(MUTED); fields.add(server);
+        panel.add(fields, BorderLayout.CENTER);
+        while (true) {
+            int choice = JOptionPane.showOptionDialog(null, panel, "Database connection", JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE, null, new Object[]{"Connect", "Exit"}, "Connect");
+            if (choice != JOptionPane.OK_OPTION) { password.setText(""); return false; }
+            char[] secret = password.getPassword();
+            password.setText("");
+            String error;
+            try { error = db.connect(user.getText().trim(), secret); }
+            finally { Arrays.fill(secret, '\0'); }
+            if (error.isEmpty()) return true;
+            JOptionPane.showMessageDialog(null, "Unable to connect. Check your MySQL username, password and server.\n" + error,
+                "Connection failed", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    static String[] headers(String[] columns) {
+        String[] result = new String[columns.length];
+        for (int i=0; i<columns.length; i++) {
+            String name=columns[i];
+            StringBuilder out=new StringBuilder();
+            for (String word : name.split("_")) {
+                if (word.isEmpty()) continue;
+                if (out.length()>0) out.append(' ');
+                out.append(word.equalsIgnoreCase("id") ? "ID" : word.equalsIgnoreCase("pc") ? "PC" : Character.toUpperCase(word.charAt(0)) + word.substring(1));
+            }
+            result[i]=out.toString();
+        }
+        return result;
+    }
+
+    static void styleTable(JTable table, TableData data) {
+        table.setRowHeight(31);
+        table.setShowVerticalLines(false);
+        table.setShowHorizontalLines(true);
+        table.setIntercellSpacing(new Dimension(0,1));
+        table.setFillsViewportHeight(true);
+        table.getTableHeader().setReorderingAllowed(false);
+        table.getTableHeader().setFont(FONT.deriveFont(Font.BOLD));
+        table.getTableHeader().setDefaultRenderer(new DefaultTableCellRenderer() {
+            public Component getTableCellRendererComponent(JTable t,Object value,boolean selected,boolean focus,int row,int col) {
+                super.getTableCellRendererComponent(t,value,selected,focus,row,col);
+                setBackground(new Color(16,65,60));
+                setForeground(new Color(208,250,235));
+                setFont(FONT.deriveFont(Font.BOLD));
+                setHorizontalAlignment(SwingConstants.LEFT);
+                setBorder(new EmptyBorder(0,9,0,9));
+                return this;
+            }
+        });
+        table.getTableHeader().setPreferredSize(new Dimension(0,36));
+        table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+            public Component getTableCellRendererComponent(JTable t, Object value, boolean selected, boolean focus, int row, int col) {
+                super.getTableCellRendererComponent(t,value,selected,focus,row,col);
+                String v = value == null ? "" : value.toString();
+                String key=data.columns[col].toLowerCase();
+                if (key.equals("active")) v=v.equals("1")?"Active":v.equals("0")?"Inactive":v;
+                if (key.equals("discontinued")) v=v.equals("1")?"Yes":v.equals("0")?"No":v;
+                setText(v);
+                setBorder(new EmptyBorder(0,8,0,8));
+                setBackground(selected ? SELECT : row%2==0 ? PANEL : ALT);
+                setForeground(selected ? TEXT : v.equals("Available") || v.equals("Paid") || v.equals("Active") ? GREEN :
+                    v.equals("In Use") || v.equals("Unpaid") || v.equals("Under Maintenance") ? AMBER :
+                    v.equals("Retired") || v.equals("Inactive") || v.equals("NO SESSIONS") ? MUTED : TEXT);
+                if (!selected && key.equals("pc_tier")) {
+                    if(v.equals("VIP")) setForeground(new Color(196,181,253));
+                    else if(v.equals("Esports")) setForeground(new Color(125,211,252));
+                }
+                if (!selected && (key.equals("session_revenue") || key.equals("grand_total") || key.equals("food_drink_sales"))) setForeground(GREEN);
+                if (!selected && key.equals("quantity_in_stock")) {
+                    try { if(Integer.parseInt(v)<10) setForeground(AMBER); } catch(NumberFormatException ignored) {}
+                }
+                return this;
+            }
+        });
+        int total=0;
+        for(int i=0;i<data.columns.length;i++) {
+            int width=Math.max(85, table.getFontMetrics(FONT).stringWidth(table.getColumnName(i))+28);
+            for(String[] row:data.rows) if(i<row.length && row[i]!=null) width=Math.max(width,Math.min(290,table.getFontMetrics(FONT).stringWidth(row[i])+25));
+            table.getColumnModel().getColumn(i).setPreferredWidth(width);
+            total+=width;
+        }
+        table.setAutoResizeMode(total>1100 ? JTable.AUTO_RESIZE_OFF : JTable.AUTO_RESIZE_ALL_COLUMNS);
+    }
+}
+
+class CafeBanner extends JPanel {
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        Graphics2D p=(Graphics2D)g.create();
+        int w=getWidth(), h=getHeight();
+        p.setPaint(new GradientPaint(0,0,new Color(12,76,61),w,h,new Color(16,31,53)));
+        p.fillRect(0,0,w,h);
+        p.setColor(new Color(52,211,153,30));
+        for(int x=w/2;x<w+100;x+=32) p.drawLine(x,0,x-90,h);
+        p.setColor(new Color(52,211,153,145)); p.fillRect(0,h-3,w,3);
+        p.dispose();
+    }
+}
+class CafeTabs extends javax.swing.plaf.basic.BasicTabbedPaneUI {
+    protected void paintTabBackground(Graphics g,int placement,int index,int x,int y,int w,int h,boolean selected) {
+        g.setColor(selected ? new Color(23,82,73) : CafeTheme.BG);
+        g.fillRect(x,y,w,h);
+        if(selected) { g.setColor(CafeTheme.GREEN); g.fillRect(x,y+h-3,w,3); }
+    }
+    protected void paintTabBorder(Graphics g,int placement,int index,int x,int y,int w,int h,boolean selected) {}
+    protected void paintContentBorder(Graphics g,int placement,int index) {}
+    protected void paintFocusIndicator(Graphics g,int placement,Rectangle[] rects,int index,Rectangle icon,Rectangle text,boolean selected) {
+        if(tabPane.hasFocus() && selected) { Rectangle r=rects[index]; g.setColor(CafeTheme.GREEN); g.drawRect(r.x+3,r.y+3,r.width-7,r.height-7); }
+    }
+}
+class CafeScroll extends javax.swing.plaf.basic.BasicScrollBarUI {
+    protected void configureScrollBarColors() { thumbColor=new Color(63,105,103); trackColor=CafeTheme.BG; }
+    protected JButton createDecreaseButton(int orientation) { return blank(); }
+    protected JButton createIncreaseButton(int orientation) { return blank(); }
+    private JButton blank() { JButton b=new JButton(); b.setPreferredSize(new Dimension(0,0)); b.setMinimumSize(new Dimension(0,0)); b.setMaximumSize(new Dimension(0,0)); return b; }
+    protected void paintTrack(Graphics g,JComponent c,Rectangle r) { g.setColor(CafeTheme.BG); g.fillRect(r.x,r.y,r.width,r.height); }
+    protected void paintThumb(Graphics g,JComponent c,Rectangle r) { if(r.isEmpty())return; g.setColor(isThumbRollover()?CafeTheme.GREEN:thumbColor); g.fillRoundRect(r.x+2,r.y+2,Math.max(1,r.width-4),Math.max(1,r.height-4),8,8); }
 }
